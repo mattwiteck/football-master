@@ -16,16 +16,23 @@
   /* ---------------------------------------------------------------- config */
 
   var CONFIG = {
-    // ---- the game already in the books: Colts at Texans, Thu Nov 19 2026.
-    // DrJ picked Houston and Houston won 26-3, so the crown changes hands for
-    // the first time since week 8. The pick was filed late on his behalf.
+    // ---- the game already in the books: Chiefs at Bills, Thanksgiving night,
+    // Thu Nov 26 2026. DrJ took Buffalo and Buffalo won 13-10, so he keeps the
+    // crown. No ballot ran on the site for this one — the roll-forward was
+    // missed, so the pick was made off-site and is recorded here.
+    //
+    // Note the game this skips past: Bengals at Commanders, Mon Nov 23. MW
+    // took Washington and Washington won 22-20, so MW held the crown for the
+    // three days between. The crown card only ever shows one game, so that
+    // one lives in the RUNBOOK history table instead. DrJ still owes a song
+    // for it.
     crown: {
-      eventId: '401873066',
-      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873066',
-      label: 'Thursday Night Football',
+      eventId: '401873082',
+      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873082',
+      label: 'Thanksgiving Night Football',
       people: {
-        HOU: { who: 'DrJ', team: 'Houston Texans' },
-        IND: { who: 'MW', team: 'Indianapolis Colts' }
+        BUF: { who: 'DrJ', team: 'Buffalo Bills' },
+        KC: { who: 'MW', team: 'Kansas City Chiefs' }
       }
     },
 
@@ -42,38 +49,39 @@
       //   tracks: [{ file: '...', title: '...', short: 'Track 1' }, ...]
       file: '',
       title: '',
-      tag: 'Week 11 \u00b7 Thursday game',
+      tag: 'Week 12 \u00b7 Thursday game',
       // Optional extra line under the note, for anything worth warning about.
       aside: '',
       url: '',
       host: 'Suno'
     },
 
-    // ---- the game being picked: Bengals at Commanders, Mon Nov 23 2026
+    // ---- the game being picked: Panthers at Buccaneers, Mon Nov 30 2026
     upcoming: {
-      eventId: '401873078',
-      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873078',
+      eventId: '401873094',
+      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873094',
       label: 'Monday Night Football',
       navLabel: 'Monday',
       // Clocks went back on Nov 1: 5:15 PM PT is 01:15Z the following day.
-      kickoffISO: '2026-11-24T01:15Z',   // 5:15 PM PT / 8:15 PM ET
+      kickoffISO: '2026-12-01T01:15Z',   // 5:15 PM PT / 8:15 PM ET
       kickoffLabel: '5:15 PM PT',
       network: 'ESPN',
       lockMinutesBefore: 120,
       // The pick alternates every game, regardless of who won:
-      // DrJ -> MW -> DrJ -> MW. Swap these two each week.
+      // DrJ -> MW -> DrJ -> MW. Swap these two each week. It lands on MW again
+      // here because the Thursday game in between was DrJ's.
       picker: 'MW',
       rival: 'DrJ',                      // who inherits the other team
       teams: {
-        CIN: { city: 'Cincinnati', name: 'Bengals', full: 'Cincinnati Bengals',
-               logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/cin.png' },
-        WSH: { city: 'Washington', name: 'Commanders', full: 'Washington Commanders',
-               logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/wsh.png' }
+        CAR: { city: 'Carolina', name: 'Panthers', full: 'Carolina Panthers',
+               logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/car.png' },
+        TB: { city: 'Tampa Bay', name: 'Buccaneers', full: 'Tampa Bay Buccaneers',
+              logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/tb.png' }
       },
       gameLinks: {
-        gamecast: 'https://www.espn.com/nfl/game/_/gameId/401873078',
-        boxscore: 'https://www.espn.com/nfl/boxscore/_/gameId/401873078',
-        pbp: 'https://www.espn.com/nfl/playbyplay/_/gameId/401873078'
+        gamecast: 'https://www.espn.com/nfl/game/_/gameId/401873094',
+        boxscore: 'https://www.espn.com/nfl/boxscore/_/gameId/401873094',
+        pbp: 'https://www.espn.com/nfl/playbyplay/_/gameId/401873094'
       }
     },
 
@@ -1484,12 +1492,12 @@
 
   // Seeded debate topics. Scores are demo starting values; real votes stack on top.
   var SEED_TAKES = [
-    { id: 'w20a', text: 'Twenty six to three, and the crown moves for the first time since the start of the month. DrJ is back.', side: 'DrJ', base: 38, agoH: 3, link: 'https://www.espn.com/nfl/game/_/gameId/401873066', linkLabel: 'How it ended' },
-    { id: 'w20b', text: 'The pick that did it was filed late, by MW, on DrJ\u2019s behalf. Read the ledger. It is all in there.', side: null, base: 34, agoH: 5, link: '#ledger', linkLabel: 'The ledger' },
-    { id: 'w20c', text: 'Four straight crowns gone in one Thursday evening, and the man who lost them typed in the winning ballot.', side: 'MW', base: 30, agoH: 7, link: CONFIG.upcoming.gameLinks.boxscore, linkLabel: 'Box score' },
-    { id: 'w20d', text: 'Cincinnati are 7-2 and the best team either of these two has had to pick around in weeks. No hiding now.', side: null, base: 26, agoH: 9, link: 'https://www.espn.com/nfl/team/_/name/cin/cincinnati-bengals', linkLabel: 'Bengals hub' },
-    { id: 'w20e', text: 'Washington at 3-5-1 have already swung one crown this season. Landover in November is a strange place.', side: null, base: 22, agoH: 11, link: 'https://www.espn.com/nfl/team/_/name/wsh/washington-commanders', linkLabel: 'Commanders hub' },
-    { id: 'w20f', text: 'MW picks on Monday, now wearing the apron. Three tributes outstanding and he has just joined the queue.', side: 'MW', base: 19, agoH: 13, link: CONFIG.upcoming.gameLinks.pbp, linkLabel: 'Play-by-play' }
+    { id: 'w21a', text: 'Thirteen to ten on Thanksgiving night, and DrJ keeps the crown he took a week ago. Buffalo did just enough.', side: 'DrJ', base: 38, agoH: 3, link: 'https://www.espn.com/nfl/game/_/gameId/401873082', linkLabel: 'How it ended' },
+    { id: 'w21b', text: 'Nobody opened a ballot for Thursday. The pick happened anyway, off the books, and it still counted.', side: null, base: 34, agoH: 5, link: '#throne', linkLabel: 'The throne' },
+    { id: 'w21c', text: 'Washington beat the Bengals on Monday and MW wore the crown for about three days. Blink and it was gone.', side: 'MW', base: 31, agoH: 7, link: 'https://www.espn.com/nfl/game/_/gameId/401873078', linkLabel: 'The one in between' },
+    { id: 'w21d', text: 'Carolina at 5-5 are the better team on paper and still nobody can tell you which Carolina turns up.', side: null, base: 26, agoH: 9, link: 'https://www.espn.com/nfl/team/_/name/car/carolina-panthers', linkLabel: 'Panthers hub' },
+    { id: 'w21e', text: 'Tampa are 3-7 and one and four at home. Raymond James in December is not the fortress it was.', side: null, base: 22, agoH: 11, link: CONFIG.upcoming.gameLinks.boxscore, linkLabel: 'Box score' },
+    { id: 'w21f', text: 'Four tributes outstanding between them now and not one note recorded. The studio has been quiet since October.', side: null, base: 19, agoH: 13, link: CONFIG.upcoming.gameLinks.pbp, linkLabel: 'Play-by-play' }
   ];
 
   var sortMode = 'hot';

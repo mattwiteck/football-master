@@ -174,7 +174,17 @@ Week numbers are the ones used in the file names. Thursday opens each week.
 | 10a | Commanders at Giants, Nov 12 | DrJ took NYG | WSH 24-21 | MW | none handed in |
 | 10b | Chargers at Ravens, Nov 16 | MW took LAC | LAC 23-20 | MW | none handed in |
 | 11a | Colts at Texans, Nov 19 | DrJ took HOU (filed late) | HOU 26-3 | DrJ | none handed in |
-| 11b | Bengals at Commanders, Nov 23 | MW picks | — | — | — |
+| 11b | Bengals at Commanders, Nov 23 | MW took WSH | WSH 22-20 | MW | none handed in |
+| 12a | Chiefs at Bills, Nov 26 | DrJ took BUF (no ballot ran) | BUF 13-10 | DrJ | none handed in |
+| 12b | Panthers at Buccaneers, Nov 30 | MW picks | — | — | — |
+
+11b and 12a were settled in one go on Nov 28, because the roll-forward was
+missed on both. The crown card only shows the most recent game, so 11b never
+appeared on the site even though MW held the crown for those three days, and
+no ballot ever opened for 12a — DrJ's Buffalo pick was made off the site and
+is recorded in `CONFIG.crown.people`. If a roll-forward is ever missed again,
+the skipped game still belongs in this table: it is the only place the debt
+for it is written down.
 
 The badge on the card reads the week and the day straight off the file name, so
 the file name is the source of truth for what gets displayed.
