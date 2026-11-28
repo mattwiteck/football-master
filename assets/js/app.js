@@ -1497,7 +1497,7 @@
     { id: 'w21c', text: 'Washington beat the Bengals on Monday and MW wore the crown for about three days. Blink and it was gone.', side: 'MW', base: 31, agoH: 7, link: 'https://www.espn.com/nfl/game/_/gameId/401873078', linkLabel: 'The one in between' },
     { id: 'w21d', text: 'Carolina at 5-5 are the better team on paper and still nobody can tell you which Carolina turns up.', side: null, base: 26, agoH: 9, link: 'https://www.espn.com/nfl/team/_/name/car/carolina-panthers', linkLabel: 'Panthers hub' },
     { id: 'w21e', text: 'Tampa are 3-7 and one and four at home. Raymond James in December is not the fortress it was.', side: null, base: 22, agoH: 11, link: CONFIG.upcoming.gameLinks.boxscore, linkLabel: 'Box score' },
-    { id: 'w21f', text: 'Four tributes outstanding between them now and not one note recorded. The studio has been quiet since October.', side: null, base: 19, agoH: 13, link: CONFIG.upcoming.gameLinks.pbp, linkLabel: 'Play-by-play' }
+    { id: 'w21f', text: 'Five tributes outstanding now — three from DrJ, two from MW — and not one note recorded since October.', side: null, base: 19, agoH: 13, link: CONFIG.upcoming.gameLinks.pbp, linkLabel: 'Play-by-play' }
   ];
 
   var sortMode = 'hot';

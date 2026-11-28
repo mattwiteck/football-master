@@ -178,6 +178,9 @@ Week numbers are the ones used in the file names. Thursday opens each week.
 | 12a | Chiefs at Bills, Nov 26 | DrJ took BUF (no ballot ran) | BUF 13-10 | DrJ | none handed in |
 | 12b | Panthers at Buccaneers, Nov 30 | MW picks | — | — | — |
 
+**Five tributes are outstanding** as of 12a: DrJ owes for 10a, 10b and 11b;
+MW owes for 11a and 12a. Nothing has been handed in since 9b in early November.
+
 11b and 12a were settled in one go on Nov 28, because the roll-forward was
 missed on both. The crown card only shows the most recent game, so 11b never
 appeared on the site even though MW held the crown for those three days, and
