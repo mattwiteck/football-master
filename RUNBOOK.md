@@ -150,6 +150,66 @@ exactly this, it checks that the game has not kicked off, and it writes the
 reason into the ledger so the bypass is on the record. The full shape is in the
 README under "Late picks".
 
+## When Pages goes dark
+
+Happened on Nov 28 2026. The repo's visibility was flipped while a Pages build
+was in flight. The build never finished and never failed: it sat on `building`
+with `duration: 0` and an `updated_at` frozen at the second it started, for
+over an hour. A stuck legacy build blocks every build behind it, so the next
+push produced nothing and the site served GitHub's "Site not found" page.
+
+How to tell that is what you are looking at:
+
+```bash
+gh api repos/mattwiteck/football-master/pages/builds/latest \
+  --jq '.status, .created_at, .updated_at, .duration'
+```
+
+`building` with `created_at == updated_at` and `duration: 0` for more than a
+few minutes is wedged, not slow. Check <https://www.githubstatus.com> first to
+rule out a real outage, and confirm the repo is public and `has_pages` is true:
+
+```bash
+gh api repos/mattwiteck/football-master \
+  --jq '.visibility, .has_pages'
+```
+
+Re-PUTting the same Pages source does nothing. `POST /pages/builds` answers
+`queued` and then nothing appears. What clears it is turning Pages off and on,
+which resets the build history to zero:
+
+```bash
+gh api -X DELETE repos/mattwiteck/football-master/pages
+gh api -X POST   repos/mattwiteck/football-master/pages \
+  -f 'source[branch]=main' -f 'source[path]=/'
+```
+
+Safe here only because this site has no custom domain and nothing bespoke in
+its Pages config — just `main` at `/`. Check `cname` is null before doing it
+anywhere else, because deleting the config takes the domain with it.
+
+Then push a commit, because a legacy build fires off the push webhook and the
+API's queue request is not a reliable substitute.
+
+**Do not read a 404 as proof the repo went private.** During this incident
+`github.com/<user>` returned 404 to anonymous requests as well, which looks
+like a deleted or renamed account. It was neither. Anonymous API calls had hit
+the 60/hour limit from polling the build, and GitHub answers a throttled
+anonymous caller with 404 rather than 429. Authenticate and ask again before
+concluding anything:
+
+```bash
+gh api repos/mattwiteck/football-master --jq '.visibility'
+```
+
+**And `git push` does not use the `gh` token.** Git here is configured with the
+`manager` helper, which reads the Windows credential `git:https://github.com`.
+Refreshing `gh` alone leaves the push on the old credential. `gh auth login`
+answers yes to "Authenticate Git with your GitHub credentials", which runs
+`gh auth setup-git` and puts them on the same token. If a stale entry needs
+clearing, `git credential reject` can report success without removing
+anything; `cmdkey /delete:git:https://github.com` actually removes it.
+
 ## Standing history
 
 Week numbers are the ones used in the file names. Thursday opens each week.
