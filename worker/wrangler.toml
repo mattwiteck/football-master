@@ -13,6 +13,21 @@ ALLOW_ORIGIN = "https://mattwiteck.github.io"
 #
 # "kickoffAt" is only read by POST /override, which refuses to file a late
 # pick once the game has started. Leave it off and that route fails closed.
+#
+# Everything from 401873108 on was pre-seeded on Dec 1 2026, through Jan 4, so
+# the ballot keeps working for games that have not been rolled onto the page
+# yet. A game missing from this table answers unknown_game and cannot be
+# picked at all, so without this a weekly update would need a wrangler deploy
+# as well as a push. With it, a push to main is the whole job.
+#
+# Times are the schedule as it stood on Dec 1. The NFL can flex a Thursday or
+# Monday game in this stretch; if one moves, its lockAt and kickoffAt here are
+# wrong and need a redeploy. Check before trusting a seal time in late
+# December.
+#
+# This block is JSON, not JSONC. Do not put // comments inside it: JSON.parse
+# would throw, gameRules would return null for every game, and nobody could
+# file a pick.
 GAMES = '''{
   "401872948": {
     "picker": "DrJ",
@@ -144,6 +159,69 @@ GAMES = '''{
     "teams": ["KC", "LAR"],
     "lockAt": "2026-12-03T23:15:00Z",
     "kickoffAt": "2026-12-04T01:15:00Z"
+  },
+  "401873108": {
+    "picker": "MW",
+    "rival": "DrJ",
+    "teams": ["DAL", "SEA"],
+    "lockAt": "2026-12-07T23:15:00Z",
+    "kickoffAt": "2026-12-08T01:15:00Z"
+  },
+  "401873109": {
+    "picker": "DrJ",
+    "rival": "MW",
+    "teams": ["MIN", "NE"],
+    "lockAt": "2026-12-10T23:15:00Z",
+    "kickoffAt": "2026-12-11T01:15:00Z"
+  },
+  "401873123": {
+    "picker": "MW",
+    "rival": "DrJ",
+    "teams": ["PIT", "JAX"],
+    "lockAt": "2026-12-14T23:15:00Z",
+    "kickoffAt": "2026-12-15T01:15:00Z"
+  },
+  "401873124": {
+    "picker": "DrJ",
+    "rival": "MW",
+    "teams": ["SF", "LAC"],
+    "lockAt": "2026-12-17T23:15:00Z",
+    "kickoffAt": "2026-12-18T01:15:00Z"
+  },
+  "401873139": {
+    "picker": "MW",
+    "rival": "DrJ",
+    "teams": ["NE", "KC"],
+    "lockAt": "2026-12-21T23:15:00Z",
+    "kickoffAt": "2026-12-22T01:15:00Z"
+  },
+  "401873140": {
+    "picker": "DrJ",
+    "rival": "MW",
+    "teams": ["HOU", "PHI"],
+    "lockAt": "2026-12-24T23:15:00Z",
+    "kickoffAt": "2026-12-25T01:15:00Z"
+  },
+  "401873155": {
+    "picker": "MW",
+    "rival": "DrJ",
+    "teams": ["NYG", "DET"],
+    "lockAt": "2026-12-28T23:15:00Z",
+    "kickoffAt": "2026-12-29T01:15:00Z"
+  },
+  "401873156": {
+    "picker": "DrJ",
+    "rival": "MW",
+    "teams": ["BAL", "CIN"],
+    "lockAt": "2026-12-31T23:15:00Z",
+    "kickoffAt": "2027-01-01T01:15:00Z"
+  },
+  "401873171": {
+    "picker": "MW",
+    "rival": "DrJ",
+    "teams": ["HOU", "GB"],
+    "lockAt": "2027-01-04T23:15:00Z",
+    "kickoffAt": "2027-01-05T01:15:00Z"
   }
 }'''
 
