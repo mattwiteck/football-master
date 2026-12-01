@@ -13,69 +13,159 @@
 (function () {
   'use strict';
 
-  /* ---------------------------------------------------------------- config */
+  /* ---------------------------------------------------------------- config
+
+     Everything that changes week to week lives in SCHEDULE below. The page
+     works out which row is on the board from the clock, so a game finishing
+     rolls the site forward on its own: no edit, no deploy, no push.
+
+     Two things still have to agree with it by hand:
+       - the worker's GAMES table, which is what actually enforces whose turn
+         it is. A game missing from there cannot be picked at all.
+       - the tribute mp3, named for the game it settles. The page works the
+         name out and asks the server whether it is there, so a song can be
+         uploaded weeks later and simply starts playing.                     */
+
+  var TEAMS = {
+    ARI:  { city: 'Arizona', name: 'Cardinals' },
+    ATL:  { city: 'Atlanta', name: 'Falcons' },
+    BAL:  { city: 'Baltimore', name: 'Ravens' },
+    BUF:  { city: 'Buffalo', name: 'Bills' },
+    CAR:  { city: 'Carolina', name: 'Panthers' },
+    CHI:  { city: 'Chicago', name: 'Bears' },
+    CIN:  { city: 'Cincinnati', name: 'Bengals' },
+    CLE:  { city: 'Cleveland', name: 'Browns' },
+    DAL:  { city: 'Dallas', name: 'Cowboys' },
+    DEN:  { city: 'Denver', name: 'Broncos' },
+    DET:  { city: 'Detroit', name: 'Lions' },
+    GB:   { city: 'Green Bay', name: 'Packers' },
+    HOU:  { city: 'Houston', name: 'Texans' },
+    IND:  { city: 'Indianapolis', name: 'Colts' },
+    JAX:  { city: 'Jacksonville', name: 'Jaguars' },
+    KC:   { city: 'Kansas City', name: 'Chiefs' },
+    LAC:  { city: 'Los Angeles', name: 'Chargers' },
+    LAR:  { city: 'Los Angeles', name: 'Rams' },
+    LV:   { city: 'Las Vegas', name: 'Raiders' },
+    MIA:  { city: 'Miami', name: 'Dolphins' },
+    MIN:  { city: 'Minnesota', name: 'Vikings' },
+    NE:   { city: 'New England', name: 'Patriots' },
+    NO:   { city: 'New Orleans', name: 'Saints' },
+    NYG:  { city: 'New York', name: 'Giants' },
+    NYJ:  { city: 'New York', name: 'Jets' },
+    PHI:  { city: 'Philadelphia', name: 'Eagles' },
+    PIT:  { city: 'Pittsburgh', name: 'Steelers' },
+    SEA:  { city: 'Seattle', name: 'Seahawks' },
+    SF:   { city: 'San Francisco', name: '49ers' },
+    TB:   { city: 'Tampa Bay', name: 'Buccaneers' },
+    TEN:  { city: 'Tennessee', name: 'Titans' },
+    WSH:  { city: 'Washington', name: 'Commanders' }
+  };
+
+  /** ESPN's logo path is just the lower-cased abbreviation. */
+  function teamInfo(abbr) {
+    var t = TEAMS[abbr] || { city: abbr, name: abbr };
+    return {
+      city: t.city, name: t.name, full: t.city + ' ' + t.name,
+      slug: (t.city + ' ' + t.name).toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/' + abbr.toLowerCase() + '.png'
+    };
+  }
+
+  /* The rivalry in order. `week` and `day` name the tribute file: day 'a' is
+     the Thursday game, 'b' the Monday one, so 13a -> peon-anthemW13a.mp3.
+     `picker` must match the worker's GAMES table for that event id.
+     `people` is optional, and only needed for a game where no ballot ran: the
+     crown normally works out who held which team from the pick on record. */
+  var SCHEDULE = [
+    { week: 12, day: 'b', eventId: '401873094', away: 'CAR', home: 'TB',
+      kickoffISO: '2026-12-01T01:15Z', label: 'Monday Night Football',
+      navLabel: 'Monday', network: 'ESPN', picker: 'MW', rival: 'DrJ' },
+    { week: 13, day: 'a', eventId: '401873096', away: 'KC', home: 'LAR',
+      kickoffISO: '2026-12-04T01:15Z', label: 'Thursday Night Football',
+      navLabel: 'Thursday', network: 'Prime Video', picker: 'DrJ', rival: 'MW' },
+    { week: 13, day: 'b', eventId: '401873108', away: 'DAL', home: 'SEA',
+      kickoffISO: '2026-12-08T01:15Z', label: 'Monday Night Football',
+      navLabel: 'Monday', network: 'ESPN', picker: 'MW', rival: 'DrJ' },
+    { week: 14, day: 'a', eventId: '401873109', away: 'MIN', home: 'NE',
+      kickoffISO: '2026-12-11T01:15Z', label: 'Thursday Night Football',
+      navLabel: 'Thursday', network: 'Prime Video', picker: 'DrJ', rival: 'MW' },
+    { week: 14, day: 'b', eventId: '401873123', away: 'PIT', home: 'JAX',
+      kickoffISO: '2026-12-15T01:15Z', label: 'Monday Night Football',
+      navLabel: 'Monday', network: 'ESPN', picker: 'MW', rival: 'DrJ' },
+    { week: 15, day: 'a', eventId: '401873124', away: 'SF', home: 'LAC',
+      kickoffISO: '2026-12-18T01:15Z', label: 'Thursday Night Football',
+      navLabel: 'Thursday', network: 'Prime Video', picker: 'DrJ', rival: 'MW' },
+    { week: 15, day: 'b', eventId: '401873139', away: 'NE', home: 'KC',
+      kickoffISO: '2026-12-22T01:15Z', label: 'Monday Night Football',
+      navLabel: 'Monday', network: 'ESPN', picker: 'MW', rival: 'DrJ' },
+    { week: 16, day: 'a', eventId: '401873140', away: 'HOU', home: 'PHI',
+      kickoffISO: '2026-12-25T01:15Z', label: 'Thursday Night Football',
+      navLabel: 'Thursday', network: 'Prime Video', picker: 'DrJ', rival: 'MW' },
+    { week: 16, day: 'b', eventId: '401873155', away: 'NYG', home: 'DET',
+      kickoffISO: '2026-12-29T01:15Z', label: 'Monday Night Football',
+      navLabel: 'Monday', network: 'ESPN', picker: 'MW', rival: 'DrJ' },
+    { week: 17, day: 'a', eventId: '401873156', away: 'BAL', home: 'CIN',
+      kickoffISO: '2027-01-01T01:15Z', label: 'Thursday Night Football',
+      navLabel: 'Thursday', network: 'Prime Video', picker: 'DrJ', rival: 'MW' },
+    { week: 17, day: 'b', eventId: '401873171', away: 'HOU', home: 'GB',
+      kickoffISO: '2027-01-05T01:15Z', label: 'Monday Night Football',
+      navLabel: 'Monday', network: 'ESPN', picker: 'MW', rival: 'DrJ' }
+  ];
+
+  /* A game stays on the board until this long after kickoff, so it is still
+     the live game while it is being played, and becomes the settled crown
+     once it is comfortably over. Six hours covers overtime and a long review. */
+  var BOARD_GRACE_MS = 6 * 3600000;
+
+  function scheduleRow(row) {
+    var teams = {};
+    teams[row.away] = teamInfo(row.away);
+    teams[row.home] = teamInfo(row.home);
+    return {
+      eventId: row.eventId,
+      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=' + row.eventId,
+      label: row.label, navLabel: row.navLabel,
+      kickoffISO: row.kickoffISO, kickoffLabel: '5:15 PM PT',
+      network: row.network, lockMinutesBefore: 120,
+      picker: row.picker, rival: row.rival,
+      week: row.week, day: row.day,
+      people: row.people || null,
+      teams: teams,
+      gameLinks: {
+        gamecast: 'https://www.espn.com/nfl/game/_/gameId/' + row.eventId,
+        boxscore: 'https://www.espn.com/nfl/boxscore/_/gameId/' + row.eventId,
+        pbp: 'https://www.espn.com/nfl/playbyplay/_/gameId/' + row.eventId
+      }
+    };
+  }
+
+  /** Which row is being picked, and which one settled the crown before it. */
+  function selectGames(now) {
+    var rows = SCHEDULE.map(scheduleRow).sort(function (a, b) {
+      return Date.parse(a.kickoffISO) - Date.parse(b.kickoffISO);
+    });
+    var i = 0;
+    while (i < rows.length - 1 && Date.parse(rows[i].kickoffISO) + BOARD_GRACE_MS <= now) i++;
+    return { upcoming: rows[i], crown: rows[i > 0 ? i - 1 : 0] };
+  }
+
+  var PICKED = selectGames(Date.now());
 
   var CONFIG = {
-    // ---- the game already in the books: Panthers at Buccaneers, Mon Nov 30
-    // 2026. MW took Carolina and Carolina won 38-20, so the crown comes back
-    // to MW. That is five of the last six picks to MW; both of DrJ's wins in
-    // that run came on a Thursday.
-    crown: {
-      eventId: '401873094',
-      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873094',
-      label: 'Monday Night Football',
-      people: {
-        CAR: { who: 'MW', team: 'Carolina Panthers' },
-        TB: { who: 'DrJ', team: 'Tampa Bay Buccaneers' }
-      }
-    },
+    crown: PICKED.crown,
+    upcoming: PICKED.upcoming,
 
-    // ---- the losing side's tribute song, linked from the middle card
-    // One song per game, named for the week it settles:
-    //   peon-anthemW<week><a|b>.mp3   a = Thursday game, b = Monday game
-    // Point `file` at the current one; `title` and `url` are optional credits.
-    // DrJ's tribute for the Monday game, the first handed in since 9b on
-    // Nov 9. `tag` is deliberately empty: with a real file present the card
-    // reads the week and the day straight off the name, which is why the
-    // names matter. Add `title` if there is a track name worth crediting.
+    /* Normally left alone: the song's name is worked out from the crown's
+       week and day, and the card falls back to "owed" when the file is not
+       there yet. Fill `file` or `tracks` in only to override that, which is
+       what the two-song week 5b needed. */
     tribute: {
-      // One song this week. For several, swap `file` for a `tracks` array:
-      //   tracks: [{ file: '...', title: '...', short: 'Track 1' }, ...]
-      file: 'assets/audio/peon-anthemW12b.mp3',
+      file: '',
       title: '',
       tag: '',
-      // Optional extra line under the note, for anything worth warning about.
       aside: '',
       url: '',
       host: 'Suno'
-    },
-
-    // ---- the game being picked: Chiefs at Rams, Thu Dec 3 2026
-    upcoming: {
-      eventId: '401873096',
-      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873096',
-      label: 'Thursday Night Football',
-      navLabel: 'Thursday',
-      // Clocks went back on Nov 1: 5:15 PM PT is 01:15Z the following day.
-      kickoffISO: '2026-12-04T01:15Z',   // 5:15 PM PT / 8:15 PM ET
-      kickoffLabel: '5:15 PM PT',
-      network: 'Prime Video',
-      lockMinutesBefore: 120,
-      // The pick alternates every game, regardless of who won:
-      // DrJ -> MW -> DrJ -> MW. Swap these two each week.
-      picker: 'DrJ',
-      rival: 'MW',                       // who inherits the other team
-      teams: {
-        KC: { city: 'Kansas City', name: 'Chiefs', full: 'Kansas City Chiefs',
-              logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/kc.png' },
-        LAR: { city: 'Los Angeles', name: 'Rams', full: 'Los Angeles Rams',
-               logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/lar.png' }
-      },
-      gameLinks: {
-        gamecast: 'https://www.espn.com/nfl/game/_/gameId/401873096',
-        boxscore: 'https://www.espn.com/nfl/boxscore/_/gameId/401873096',
-        pbp: 'https://www.espn.com/nfl/playbyplay/_/gameId/401873096'
-      }
     },
 
     scoreboardUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',
@@ -83,14 +173,10 @@
 
     // Sync service (Cloudflare Worker). Leave base empty and the whole site
     // falls back to per-browser localStorage, which is how it shipped first.
-    // Set it to your deployed worker URL to share state across devices:
-    //   base: 'https://football-master-sync.<your-subdomain>.workers.dev'
     api: { base: 'https://football-master-sync.mwiteck.workers.dev' },
 
     // Logins live in the Worker's USERS secret now and are checked server
-    // side, so nothing sensitive sits in this file. These entries are only
-    // consulted when api.base above is empty (offline/local mode), which
-    // is why they are deliberately blank.
+    // side, so nothing sensitive sits in this file.
     users: {}
   };
 
@@ -134,6 +220,159 @@
       var p = CONFIG.crown.people[abbr];
       return p.team + ' ahead → ' + p.who + ' is Football Master.';
     }).join(' ');
+  }
+
+
+  /* ------------------------------------------- the page follows the row */
+
+  function weekTag(g) {
+    return 'Week ' + g.week + ' \u00b7 ' + (g.day === 'a' ? 'Thursday' : 'Monday') + ' game';
+  }
+
+  /** Away first, then home: the order the row was written in. */
+  function sideKeys(g) { return Object.keys(g.teams); }
+
+  /** Build the two ballot papers from the row, rather than from the markup. */
+  function buildChoices() {
+    var box = $('paperChoices');
+    if (!box) return;
+    var up = CONFIG.upcoming;
+    box.innerHTML = '';
+    sideKeys(up).forEach(function (abbr, i) {
+      var t = up.teams[abbr];
+      var b = document.createElement('button');
+      b.className = 'choice';
+      b.type = 'button';
+      b.setAttribute('data-team', abbr);
+      b.innerHTML =
+        '<span class="choice__box" aria-hidden="true"><span class="choice__mark">\u2715</span></span>' +
+        '<img class="choice__logo" alt="" width="36" height="36" />' +
+        '<span class="choice__name"><b></b><em></em></span>';
+      b.querySelector('.choice__logo').src = t.logo;
+      b.querySelector('b').textContent = t.full;
+      b.querySelector('em').textContent = i === 0 ? 'visiting' : 'at home';
+      box.appendChild(b);
+    });
+  }
+
+  /** The fan poll sides, likewise. */
+  function buildFanSides() {
+    var up = CONFIG.upcoming;
+    var sides = sideKeys(up);
+    [['away', sides[0]], ['home', sides[1]]].forEach(function (pair) {
+      var el = document.querySelector('.ballot__side--' + pair[0]);
+      if (!el || !pair[1]) return;
+      el.setAttribute('data-ballot', pair[1]);
+      el.querySelector('.ballot__who').textContent = pair[1];
+      el.querySelector('.ballot__team').textContent = up.teams[pair[1]].full;
+    });
+  }
+
+  /** Every bit of copy that names this week's game. */
+  function applySchedule() {
+    var up = CONFIG.upcoming;
+    var sides = sideKeys(up);
+    var away = up.teams[sides[0]];
+    var home = up.teams[sides[1]];
+
+    var set = function (id, text) { var el = $(id); if (el) el.textContent = text; };
+    var href = function (id, url) { var el = $(id); if (el) el.href = url; };
+
+    set('gameHeading', up.label);
+    set('nextUpTag', up.navLabel);
+    set('gameNavLink', up.navLabel);
+    set('eyebrowLine', CONFIG.crown.navLabel + ' settled \u00b7 Next up: ' + up.label);
+    set('paperMeta', up.label + ' \u00b7 ' + away.name + ' at ' + home.name);
+    set('revealKicker', 'Official selection \u00b7 ' + up.navLabel + ' Night');
+    set('fanSub', 'Not binding, not official \u2014 just the crowd\u2019s read on ' +
+        up.navLabel + '.');
+    set('gameClock', up.kickoffLabel);
+    set('gameTv', up.network);
+
+    href('linkGamecast', up.gameLinks.gamecast);
+    href('linkBoxscore', up.gameLinks.boxscore);
+    href('linkPbp', up.gameLinks.pbp);
+    [[0, 'Away'], [1, 'Home']].forEach(function (p) {
+      var abbr = sides[p[0]];
+      var t = up.teams[abbr];
+      href('link' + p[1] + 'Hub',
+        'https://www.espn.com/nfl/team/_/name/' + abbr.toLowerCase() + '/' + t.slug);
+      set('link' + p[1] + 'HubK', t.name + ' Hub');
+    });
+
+    // Placeholder board copy. ESPN replaces all of it the moment it answers,
+    // but this keeps the first paint from showing last week's teams.
+    set('awayCity', away.city); set('awayTeam', away.name); set('awayRecord', ' ');
+    set('homeCity', home.city); set('homeTeam', home.name); set('homeRecord', ' ');
+    var al = $('awayLogo'); var hl = $('homeLogo');
+    if (al) { al.src = away.logo; al.alt = away.full + ' logo'; }
+    if (hl) { hl.src = home.logo; hl.alt = home.full + ' logo'; }
+
+    buildChoices();
+    buildFanSides();
+  }
+
+  /* The crown needs to know who held which team. That is not something a
+     schedule can say in advance, so it is read back off the pick that was
+     actually filed: the picker had the team they marked, the rival had the
+     other. A row can set `people` itself for a game where no ballot ran. */
+  function resolveCrownPeople() {
+    var c = CONFIG.crown;
+    if (c.people || !CONFIG.api.base) return Promise.resolve();
+    return fetch(apiUrl('/state?game=' + c.eventId), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var pick = d && d.state && d.state.pick;
+        if (!pick || !c.teams[pick.team]) return;
+        var other = sideKeys(c).filter(function (k) { return k !== pick.team; })[0];
+        var people = {};
+        people[pick.team] = { who: pick.by, team: c.teams[pick.team].full };
+        if (other) {
+          people[other] = {
+            who: pick.by === c.picker ? c.rival : c.picker,
+            team: c.teams[other].full
+          };
+        }
+        c.people = people;
+      })
+      .catch(function () {});
+  }
+
+  /* The song is named for the game it settles, so the name can be worked out.
+     Whether the file is actually there cannot be, so ask the server once. A
+     missing file leaves the card saying the tribute is owed, and uploading the
+     mp3 later is all it takes to make it play. */
+  var tributeProbe = false;
+  var tributeChecked = false;
+
+  function derivedTributeFile(g) {
+    return 'assets/audio/peon-anthemW' + g.week + g.day + '.mp3';
+  }
+
+  function manualSong() {
+    var m = CONFIG.tribute;
+    return ((m.tracks && m.tracks.length) || m.file || m.url) ? m : null;
+  }
+
+  function probeTribute() {
+    if (manualSong()) { tributeChecked = true; return Promise.resolve(); }
+    var guess = derivedTributeFile(CONFIG.crown);
+    return fetch(guess, { method: 'HEAD', cache: 'no-store' })
+      .then(function (r) { tributeProbe = r.ok ? guess : false; })
+      .catch(function () { tributeProbe = false; })
+      .then(function () { tributeChecked = true; });
+  }
+
+  function currentSong() {
+    var m = CONFIG.tribute;
+    var manual = manualSong();
+    if (manual) return manual;
+    if (tributeProbe) {
+      return { file: tributeProbe, title: m.title || '', tag: '',
+               aside: m.aside || '', url: '', host: m.host };
+    }
+    return { file: '', title: '', tag: weekTag(CONFIG.crown),
+             aside: m.aside || '', url: '', host: m.host };
   }
 
   /* ============================================================ SCORE FEED */
@@ -224,7 +463,7 @@
 
   /** Who is Master, who is Peon, and how do we say it. */
   function resolveThrone(game) {
-    var people = CONFIG.crown.people;
+    var people = CONFIG.crown.people || {};
     var away = game.away;
     var home = game.home;
     var margin = Math.abs(away.score - home.score);
@@ -360,11 +599,11 @@
     var wrap = $('verdictTribute');
     if (!wrap) return;
 
-    var song = CONFIG.tribute;
+    var song = currentSong();
     var known = verdict.master !== 'TBD' && verdict.peon !== 'TBD';
     tributeTracks = trackList(song);
     var hasSong = tributeTracks.length > 0 || !!song.url;
-    var settled = game.state === 'post' && known;
+    var settled = game.state === 'post' && known && tributeChecked;
 
     // The card appears as soon as the crown is settled. Whether it holds a
     // player or just an IOU depends on whether a song has been handed in.
@@ -574,6 +813,13 @@
     $('gameClock').textContent = game.state === 'pre'
       ? CONFIG.upcoming.kickoffLabel : (game.detail || game.shortDetail || '');
     if (game.venue) $('gameVenue').textContent = game.venue;
+
+    var cd = $('cdLabel');
+    if (cd) {
+      var where = game.venue && game.venue.indexOf('\u00b7') > -1
+        ? game.venue.split('\u00b7')[1].trim().split(',')[0].trim() : '';
+      cd.textContent = where ? 'until kickoff in ' + where : 'until kickoff';
+    }
     if (game.tv) $('gameTv').textContent = game.tv;
 
     var pct = game.state === 'post' ? 100 : Math.min(100, Math.round(((game.period || 0) / 4) * 100));
@@ -1774,6 +2020,8 @@
       input.value = '';
     });
 
+    applySchedule();
+
     wirePick();
     wireNavAuth();
     wireNavMenu();
@@ -1787,6 +2035,7 @@
 
     tickCountdown();
     refresh();
+    Promise.all([resolveCrownPeople(), probeTribute()]).then(function () { refresh(); });
 
     setInterval(tickCountdown, 1000);
     setInterval(refresh, CONFIG.pollMs);

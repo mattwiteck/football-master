@@ -1,16 +1,18 @@
-/* Catches the class of bug that has bitten this site three times: a fact that
-   changes every week — who picks, which teams, which event — written straight
-   into the markup or the code instead of being read from CONFIG.
+/* Catches the class of bug that has bitten this site repeatedly: a fact that
+   changes every week — who picks, which teams, which event, which song —
+   written straight into the markup instead of being read from the schedule.
 
    None of these break the ballot, which the worker enforces. They just quietly
    say the wrong thing for weeks. "The Pick" told everyone DrJ was choosing on
-   every Monday game from September to November.
+   every Monday game from September to November, and a tribute with a bare file
+   name rendered a play button that did nothing.
 
    Run: node tools/check-copy.mjs                                           */
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../assets/js/app.js', import.meta.url), 'utf8');
+const toml = readFileSync(new URL('../worker/wrangler.toml', import.meta.url), 'utf8');
 
 let bad = 0;
 const fail = (what, where, why) => {
@@ -57,8 +59,6 @@ const named = [];
 lines.forEach((line, i) => {
   if (!/\bDrJ\b|\bMW\b/.test(line) || BYLINE.test(line)) return;
   const ids = enclosingIds(offsets[i] + line.search(/\bDrJ\b|\bMW\b/));
-  // The innermost id that app.js actually writes to is the one keeping this
-  // text current; failing that, report the innermost id at all.
   const driven = [...ids].reverse().find((id) => js.includes("$('" + id + "')"));
   named.push({
     n: i + 1,
@@ -98,67 +98,115 @@ if (byName.length) {
   ok('no team or person looked up by hardcoded abbreviation');
 }
 
-/* ---- 3. the page and the config agree on which game is next -------------- */
+/* ---- 3. no event id baked into the markup ------------------------------- */
 
-const evt = /eventId:\s*'(\d+)'/.exec(js.slice(js.indexOf('upcoming:')));
-if (!evt) {
-  fail('cannot find CONFIG.upcoming.eventId', 'assets/js/app.js', 'config shape changed?');
+// The page advances itself now, so a game id written into index.html is a
+// link that silently points at some earlier week.
+const baked = [...new Set([...html.matchAll(/gameId\/(\d+)/g)].map((m) => m[1]))];
+if (baked.length) {
+  fail('index.html has a game id written into it', 'gameId ' + baked.join(', '),
+    'the schedule sets these links now, so a baked one goes stale on its own');
 } else {
-  const stale = [...html.matchAll(/gameId\/(\d+)/g)]
-    .map((m) => m[1])
-    .filter((id) => id !== evt[1]);
-  if (stale.length) {
-    fail('index.html links to a different game than CONFIG.upcoming',
-      'gameId ' + [...new Set(stale)].join(', ') + ' vs config ' + evt[1],
-      'the link cards point at last week');
-  } else {
-    ok('every gameId link matches CONFIG.upcoming.eventId (' + evt[1] + ')');
+  ok('no game id baked into the markup');
+}
+
+/* ---- 4. the schedule alternates, and never picks against itself ---------- */
+
+const rows = [...js.matchAll(
+  /\{\s*week:\s*(\d+),\s*day:\s*'([ab])',\s*eventId:\s*'(\d+)'[\s\S]*?picker:\s*'(\w+)',\s*rival:\s*'(\w+)'\s*\}/g
+)].map((m) => ({ week: +m[1], day: m[2], eventId: m[3], picker: m[4], rival: m[5] }));
+
+if (rows.length < 2) {
+  fail('cannot read SCHEDULE', 'assets/js/app.js', 'config shape changed?');
+} else {
+  let problems = 0;
+  rows.forEach((r, i) => {
+    const tag = 'W' + r.week + r.day;
+    if (r.picker === r.rival) {
+      problems++;
+      fail('picker and rival are the same person', tag + ' ' + r.picker,
+        'one of them was not swapped');
+    }
+    if (i > 0 && rows[i - 1].picker === r.picker) {
+      problems++;
+      fail('the pick does not alternate',
+        'W' + rows[i - 1].week + rows[i - 1].day + ' and ' + tag + ' are both ' + r.picker,
+        'the pick alternates every game, whoever won');
+    }
+  });
+  if (!problems) {
+    ok(rows.length + ' scheduled games, alternating cleanly from ' +
+       rows[0].picker + ' at W' + rows[0].week + rows[0].day +
+       ' to ' + rows[rows.length - 1].picker +
+       ' at W' + rows[rows.length - 1].week + rows[rows.length - 1].day);
   }
 }
 
-/* ---- 4. the picker and the rival are two different people ---------------- */
+/* ---- 5. the worker agrees about every scheduled game -------------------- */
 
-const picker = /picker:\s*'(\w+)'/.exec(js.slice(js.indexOf('upcoming:')));
-const rival = /rival:\s*'(\w+)'/.exec(js.slice(js.indexOf('upcoming:')));
-if (!picker || !rival) {
-  fail('cannot read picker/rival', 'assets/js/app.js', 'config shape changed?');
-} else if (picker[1] === rival[1]) {
-  fail('picker and rival are the same person', picker[1], 'one of them was not swapped');
+// This is the one that matters most. A game the worker does not know about
+// answers unknown_game, and nobody can file a pick for it at all.
+const gamesJson = /GAMES = '''([\s\S]*?)'''/.exec(toml);
+if (!gamesJson) {
+  fail('cannot find GAMES in wrangler.toml', 'worker/wrangler.toml', 'shape changed?');
 } else {
-  ok('picker is ' + picker[1] + ', rival is ' + rival[1]);
+  let games;
+  try {
+    games = JSON.parse(gamesJson[1]);
+  } catch (err) {
+    games = null;
+    fail('GAMES is not valid JSON', 'worker/wrangler.toml: ' + err.message,
+      'JSON.parse throws, gameRules returns null for every game, nobody can pick');
+  }
+  if (games) {
+    let missing = 0;
+    for (const r of rows) {
+      const g = games[r.eventId];
+      const tag = 'W' + r.week + r.day;
+      if (!g) {
+        missing++;
+        fail('scheduled game is not in the worker', tag + '  ' + r.eventId,
+          'the worker answers unknown_game, so the ballot is dead for it');
+      } else if (g.picker !== r.picker) {
+        missing++;
+        fail('page and worker disagree about whose turn it is',
+          tag + '  page says ' + r.picker + ', worker says ' + g.picker,
+          'the worker wins, so the page would be lying');
+      }
+    }
+    if (!missing) ok('all ' + rows.length + ' scheduled games present in the worker, pickers agree');
+  }
 }
 
-/* ---- 5. the tribute actually points at a file that exists ---------------- */
+/* ---- 6. the tribute audio is named so the page can find it -------------- */
 
-// A bare file name renders a play button that silently does nothing: the
-// audio element resolves it next to index.html, where there is no mp3.
-const files = [];
-const tribute = js.slice(js.indexOf('tribute:'), js.indexOf('upcoming:'))
-  .split('\n')
-  .filter((line) => !line.trim().startsWith('//'))   // skip the tracks: example
-  .join('\n');
-for (const m of tribute.matchAll(/file:\s*'([^']+)'/g)) files.push(m[1]);
-
-if (!files.length) {
-  ok('no tribute file set (the card will say the song is owed)');
+const AUDIO = new URL('../assets/audio/', import.meta.url);
+const NAME = /^peon-anthemW\d+[ab]\d*\.mp3$/;
+// From before the naming settled, in week 3 and 4. They are reached by an
+// explicit CONFIG.tribute override, never worked out from a week, so they are
+// allowed to keep their names. Anything NEW must carry its week.
+const LEGACY = new Set(['peon-anthem.mp3', 'peon-anthem1.mp3', 'JohnStillDizzy.mp3']);
+const files = existsSync(AUDIO) ? readdirSync(AUDIO).filter((f) => f.endsWith('.mp3')) : [];
+const odd = files.filter((f) => !NAME.test(f) && !LEGACY.has(f));
+if (odd.length) {
+  fail('tribute file is named so the page cannot place it', odd.join(', '),
+    'the card reads the week and day off the name: peon-anthemW<week><a|b>.mp3');
 } else {
-  for (const f of files) {
-    if (!f.startsWith('assets/audio/')) {
-      fail('tribute file is not a path from the site root',
-        "assets/js/app.js  file: '" + f + "'",
-        'the audio element resolves it beside index.html, so play does nothing');
-      continue;
-    }
-    if (!existsSync(new URL('../' + f, import.meta.url))) {
-      fail('tribute file does not exist', f, 'the mp3 was never committed, or the name is wrong');
-      continue;
-    }
-    if (!/W\d+[ab]/i.test(f)) {
-      fail('tribute file name has no week in it', f,
-        'the card reads the week and day off this name, so it will show nothing');
-      continue;
-    }
-    ok('tribute file exists and names its week: ' + f);
+  ok(files.length + ' tribute file(s): ' + (files.length - LEGACY.size) + ' carry their week, ' + LEGACY.size + ' legacy');
+}
+
+// A manual override still has to point at something real.
+const tribute = js.slice(js.indexOf('tribute: {'), js.indexOf('scoreboardUrl:'));
+for (const m of tribute.matchAll(/file:\s*'([^']+)'/g)) {
+  const f = m[1];
+  if (!f.startsWith('assets/audio/')) {
+    fail('tribute override is not a path from the site root', "file: '" + f + "'",
+      'the audio element resolves it beside index.html, so play does nothing');
+  } else if (!existsSync(new URL('../' + f, import.meta.url))) {
+    fail('tribute override points at a file that is not there', f,
+      'the mp3 was never committed, or the name is wrong');
+  } else {
+    ok('tribute override exists: ' + f);
   }
 }
 

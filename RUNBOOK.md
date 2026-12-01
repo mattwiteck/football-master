@@ -1,8 +1,11 @@
 # "Setup next game"
 
-The whole weekly routine, triggered by that phrase. Everything below is derived
-or looked up — the only things that ever need saying out loud are a song title
-and the occasional one-off note.
+There is no longer a weekly routine: since Dec 1 2026 the page advances itself
+from the schedule, and "setup next game" is only needed when the schedule runs
+out, when the NFL moves a game, or when something has gone wrong. See **The
+page rolls itself forward** below for what is now automatic and what is not.
+
+The rest of this file is the reasoning behind it, and the history.
 
 ## The rhythm
 
@@ -16,9 +19,9 @@ A **week is Thursday + Monday**, in that order:
 So `W6a` is the Thursday game of week 6, and `W6b` is the Monday that follows it.
 Thursday starts the week.
 
-The site is updated **twice a week, right after each game ends**: once after the
-Thursday game, once after the Monday game. Each update closes out the game that
-just finished and opens the ballot for the next one.
+A game stays on the board until six hours after kickoff, then settles into the
+crown and the next row takes the ballot. That happens on its own, at both ends
+of the week, with nobody awake for it.
 
 ## The pick alternates
 
@@ -26,37 +29,52 @@ just finished and opens the ballot for the next one.
 a consolation pick; it simply alternates. Whoever is not picking inherits the
 other team automatically.
 
-## What happens on each update
+## The page rolls itself forward
 
-1. **Read the result** of the game that just finished, from the ESPN summary API
-   for its event id.
-2. **Read the filed pick** from the sync service:
-   `GET https://football-master-sync.mwiteck.workers.dev/state?game=<eventId>`.
-   The picker's team plus the result decides the crown; the other person
-   inherits the remaining team.
-3. **Move that game into `CONFIG.crown`** in `assets/js/app.js`, with the
-   `people` map set from who ended up with which team.
-4. **Point `CONFIG.tribute`** at the new song (see below).
-5. **Find the next game** on the ESPN scoreboard for its date, and put it in
-   `CONFIG.upcoming`: event id, summary URL, label, `navLabel`, `kickoffISO`,
-   network, teams, `gameLinks`, and `picker`/`rival` swapped from last time.
-6. **Update `index.html`**: hero eyebrow, next-up strip, board defaults
-   (logos, cities, names, records, venue, network), the six link cards, the
-   ballot choices, the fan poll sides, and the asset version query strings.
-7. **Update the two team colours** in `assets/css/styles.css`: `--team-away`
-   and `--team-home`. They are role-based, so only the hex values change.
-8. **Refresh the seeded takes** in `SEED_TAKES` for the new matchup.
-9. **Add the new game to `worker/wrangler.toml`** under `GAMES` with `picker`,
-   `rival`, `teams`, `lockAt` (kickoff minus two hours) and `kickoffAt`
-   (kickoff itself, straight from the ESPN event date), then
-   `npx wrangler@4 deploy` from `worker/`. `kickoffAt` is what stops a late
-   pick being filed after the game has started; leave it out and the override
-   route refuses to touch that game at all.
-10. **Verify**: both test suites, a headless browser load checking the crown,
-    tribute, board and ballot, and the live API reporting the right `picker`.
-    Also run the drift checks below — step 6 only covers elements that have
-    an `id`, and anything hand-written without one will not be caught by it.
-11. **Commit and push.** GitHub Pages redeploys on its own.
+Since Dec 1 2026 there is no weekly edit. `SCHEDULE` in `assets/js/app.js`
+lists every game in order, and the page picks the right row by the clock: a
+game stays on the board until six hours after kickoff, then becomes the settled
+crown and the next row takes the ballot. Nobody has to be awake for it.
+
+What the page works out for itself:
+
+- **Which game is on the board, and which one settled the crown.**
+- **Who held which team.** Not something a schedule can state in advance, so it
+  is read back off the pick that was actually filed: the picker had the team
+  they marked, the rival had the other. A row can set `people` itself for a
+  game where no ballot ran, as happened at 12a.
+- **The tribute.** The song is named for the game it settles, so the name is
+  derived — `peon-anthemW13a.mp3` for 13a. Whether the file is *there* cannot
+  be derived, so the page asks the server once. Missing, and the card says the
+  tribute is owed. Upload the mp3 any time later and it simply starts playing.
+- **Every bit of copy that names the game**: headings, the eyebrow, the next-up
+  strip, the ballot paper, the reveal kicker, the fan poll, all six link cards,
+  the countdown's location, and the two ballot and poll buttons, which are
+  generated from the row rather than written in the markup.
+
+### So what is left to do
+
+**Twice a week: nothing.** Check it looks right if you like.
+
+**When a song arrives:** drop the mp3 in `assets/audio/` named for its game and
+push. No code change. The name is the whole interface.
+
+**When the schedule runs out,** or the NFL flexes a game, two things must be
+updated together and they must agree:
+
+1. `SCHEDULE` in `assets/js/app.js` — week, day, event id, teams, kickoff,
+   picker.
+2. `GAMES` in `worker/wrangler.toml`, then `npx wrangler@4 deploy` from
+   `worker/`. **This one is not optional.** The worker is what actually
+   enforces whose turn it is, and a game missing from it answers
+   `unknown_game`, so the ballot is dead for that game no matter how good the
+   page looks.
+
+`node tools/check-copy.mjs` cross-checks those two against each other and will
+tell you if they drift apart.
+
+**The two team colours** in `assets/css/styles.css` are still by hand. They are
+decoration, and nothing breaks if they are last week's.
 
 ## The tribute song
 
@@ -122,20 +140,30 @@ ballot, which the worker enforces; they just said the wrong thing for weeks:
   threw on every reveal.
 - The copied ledger header carried week 3's matchup all season.
 
-So, as part of step 10:
+A fourth followed later: the tribute was pointed at a bare `W12b.mp3` with no
+directory, which rendered a play button over a file that was not there. It
+looked completely normal.
+
+So, before pushing anything:
 
 ```bash
 node tools/check-copy.mjs
 ```
 
-It asserts four things, and exits non-zero on any of them:
+It asserts six things, and exits non-zero on any of them:
 
 1. Every line of `index.html` naming DrJ or MW sits inside an element whose
    `id` app.js actually writes to. (The footer byline is about the rivalry
    itself, not this week, and is exempt.)
 2. No team or person is reached for by hardcoded abbreviation in app.js.
-3. Every `gameId` link in the page matches `CONFIG.upcoming.eventId`.
-4. `picker` and `rival` are two different people.
+3. No event id is baked into the markup, since the schedule sets those links.
+4. `SCHEDULE` alternates the pick cleanly, and no row picks against itself.
+5. **Every scheduled game exists in the worker's `GAMES`, with the same
+   picker.** This is the one worth caring about: a game the worker does not
+   know answers `unknown_game`, and the ballot is dead for it however right the
+   page looks.
+6. Tribute files are named so the week can be read off them, and any manual
+   `CONFIG.tribute` override points at a file that actually exists.
 
 **The rule the copy has to match:** the pick alternates every game. Because
 Thursday always opens the week, that has worked out to **DrJ on Thursday, MW on
