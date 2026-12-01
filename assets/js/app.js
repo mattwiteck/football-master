@@ -41,7 +41,7 @@
     tribute: {
       // One song this week. For several, swap `file` for a `tracks` array:
       //   tracks: [{ file: '...', title: '...', short: 'Track 1' }, ...]
-      file: 'peon-anthemW12b.mp3',
+      file: 'assets/audio/peon-anthemW12b.mp3',
       title: '',
       tag: '',
       // Optional extra line under the note, for anything worth warning about.

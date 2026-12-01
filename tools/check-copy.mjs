@@ -7,7 +7,7 @@
    every Monday game from September to November.
 
    Run: node tools/check-copy.mjs                                           */
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const js = readFileSync(new URL('../assets/js/app.js', import.meta.url), 'utf8');
@@ -126,6 +126,40 @@ if (!picker || !rival) {
   fail('picker and rival are the same person', picker[1], 'one of them was not swapped');
 } else {
   ok('picker is ' + picker[1] + ', rival is ' + rival[1]);
+}
+
+/* ---- 5. the tribute actually points at a file that exists ---------------- */
+
+// A bare file name renders a play button that silently does nothing: the
+// audio element resolves it next to index.html, where there is no mp3.
+const files = [];
+const tribute = js.slice(js.indexOf('tribute:'), js.indexOf('upcoming:'))
+  .split('\n')
+  .filter((line) => !line.trim().startsWith('//'))   // skip the tracks: example
+  .join('\n');
+for (const m of tribute.matchAll(/file:\s*'([^']+)'/g)) files.push(m[1]);
+
+if (!files.length) {
+  ok('no tribute file set (the card will say the song is owed)');
+} else {
+  for (const f of files) {
+    if (!f.startsWith('assets/audio/')) {
+      fail('tribute file is not a path from the site root',
+        "assets/js/app.js  file: '" + f + "'",
+        'the audio element resolves it beside index.html, so play does nothing');
+      continue;
+    }
+    if (!existsSync(new URL('../' + f, import.meta.url))) {
+      fail('tribute file does not exist', f, 'the mp3 was never committed, or the name is wrong');
+      continue;
+    }
+    if (!/W\d+[ab]/i.test(f)) {
+      fail('tribute file name has no week in it', f,
+        'the card reads the week and day off this name, so it will show nothing');
+      continue;
+    }
+    ok('tribute file exists and names its week: ' + f);
+  }
 }
 
 console.log(bad ? '\n' + bad + ' problem(s)\n' : '\nall copy checks passed\n');
