@@ -16,23 +16,17 @@
   /* ---------------------------------------------------------------- config */
 
   var CONFIG = {
-    // ---- the game already in the books: Chiefs at Bills, Thanksgiving night,
-    // Thu Nov 26 2026. DrJ took Buffalo and Buffalo won 13-10, so he keeps the
-    // crown. No ballot ran on the site for this one — the roll-forward was
-    // missed, so the pick was made off-site and is recorded here.
-    //
-    // Note the game this skips past: Bengals at Commanders, Mon Nov 23. MW
-    // took Washington and Washington won 22-20, so MW held the crown for the
-    // three days between. The crown card only ever shows one game, so that
-    // one lives in the RUNBOOK history table instead. DrJ still owes a song
-    // for it.
+    // ---- the game already in the books: Panthers at Buccaneers, Mon Nov 30
+    // 2026. MW took Carolina and Carolina won 38-20, so the crown comes back
+    // to MW. That is five of the last six picks to MW; both of DrJ's wins in
+    // that run came on a Thursday.
     crown: {
-      eventId: '401873082',
-      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873082',
-      label: 'Thanksgiving Night Football',
+      eventId: '401873094',
+      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873094',
+      label: 'Monday Night Football',
       people: {
-        BUF: { who: 'DrJ', team: 'Buffalo Bills' },
-        KC: { who: 'MW', team: 'Kansas City Chiefs' }
+        CAR: { who: 'MW', team: 'Carolina Panthers' },
+        TB: { who: 'DrJ', team: 'Tampa Bay Buccaneers' }
       }
     },
 
@@ -40,48 +34,47 @@
     // One song per game, named for the week it settles:
     //   peon-anthemW<week><a|b>.mp3   a = Thursday game, b = Monday game
     // Point `file` at the current one; `title` and `url` are optional credits.
-    // No song on file for this one yet. Leave `file` empty and the card says
-    // the tribute is owed instead of showing a player with nothing in it.
-    // When the mp3 lands, set `file` (and `title`) and drop the `tag`, which
-    // is only here because there is no file name to read the week off.
+    // DrJ's tribute for the Monday game, the first handed in since 9b on
+    // Nov 9. `tag` is deliberately empty: with a real file present the card
+    // reads the week and the day straight off the name, which is why the
+    // names matter. Add `title` if there is a track name worth crediting.
     tribute: {
       // One song this week. For several, swap `file` for a `tracks` array:
       //   tracks: [{ file: '...', title: '...', short: 'Track 1' }, ...]
-      file: '',
+      file: 'peon-anthemW12b.mp3',
       title: '',
-      tag: 'Week 12 \u00b7 Thursday game',
+      tag: '',
       // Optional extra line under the note, for anything worth warning about.
       aside: '',
       url: '',
       host: 'Suno'
     },
 
-    // ---- the game being picked: Panthers at Buccaneers, Mon Nov 30 2026
+    // ---- the game being picked: Chiefs at Rams, Thu Dec 3 2026
     upcoming: {
-      eventId: '401873094',
-      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873094',
-      label: 'Monday Night Football',
-      navLabel: 'Monday',
+      eventId: '401873096',
+      summaryUrl: 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873096',
+      label: 'Thursday Night Football',
+      navLabel: 'Thursday',
       // Clocks went back on Nov 1: 5:15 PM PT is 01:15Z the following day.
-      kickoffISO: '2026-12-01T01:15Z',   // 5:15 PM PT / 8:15 PM ET
+      kickoffISO: '2026-12-04T01:15Z',   // 5:15 PM PT / 8:15 PM ET
       kickoffLabel: '5:15 PM PT',
-      network: 'ESPN',
+      network: 'Prime Video',
       lockMinutesBefore: 120,
       // The pick alternates every game, regardless of who won:
-      // DrJ -> MW -> DrJ -> MW. Swap these two each week. It lands on MW again
-      // here because the Thursday game in between was DrJ's.
-      picker: 'MW',
-      rival: 'DrJ',                      // who inherits the other team
+      // DrJ -> MW -> DrJ -> MW. Swap these two each week.
+      picker: 'DrJ',
+      rival: 'MW',                       // who inherits the other team
       teams: {
-        CAR: { city: 'Carolina', name: 'Panthers', full: 'Carolina Panthers',
-               logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/car.png' },
-        TB: { city: 'Tampa Bay', name: 'Buccaneers', full: 'Tampa Bay Buccaneers',
-              logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/tb.png' }
+        KC: { city: 'Kansas City', name: 'Chiefs', full: 'Kansas City Chiefs',
+              logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/kc.png' },
+        LAR: { city: 'Los Angeles', name: 'Rams', full: 'Los Angeles Rams',
+               logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/lar.png' }
       },
       gameLinks: {
-        gamecast: 'https://www.espn.com/nfl/game/_/gameId/401873094',
-        boxscore: 'https://www.espn.com/nfl/boxscore/_/gameId/401873094',
-        pbp: 'https://www.espn.com/nfl/playbyplay/_/gameId/401873094'
+        gamecast: 'https://www.espn.com/nfl/game/_/gameId/401873096',
+        boxscore: 'https://www.espn.com/nfl/boxscore/_/gameId/401873096',
+        pbp: 'https://www.espn.com/nfl/playbyplay/_/gameId/401873096'
       }
     },
 
@@ -1492,12 +1485,12 @@
 
   // Seeded debate topics. Scores are demo starting values; real votes stack on top.
   var SEED_TAKES = [
-    { id: 'w21a', text: 'Thirteen to ten on Thanksgiving night, and DrJ keeps the crown he took a week ago. Buffalo did just enough.', side: 'DrJ', base: 38, agoH: 3, link: 'https://www.espn.com/nfl/game/_/gameId/401873082', linkLabel: 'How it ended' },
-    { id: 'w21b', text: 'Nobody opened a ballot for Thursday. The pick happened anyway, off the books, and it still counted.', side: null, base: 34, agoH: 5, link: '#throne', linkLabel: 'The throne' },
-    { id: 'w21c', text: 'Washington beat the Bengals on Monday and MW wore the crown for about three days. Blink and it was gone.', side: 'MW', base: 31, agoH: 7, link: 'https://www.espn.com/nfl/game/_/gameId/401873078', linkLabel: 'The one in between' },
-    { id: 'w21d', text: 'Carolina at 5-5 are the better team on paper and still nobody can tell you which Carolina turns up.', side: null, base: 26, agoH: 9, link: 'https://www.espn.com/nfl/team/_/name/car/carolina-panthers', linkLabel: 'Panthers hub' },
-    { id: 'w21e', text: 'Tampa are 3-7 and one and four at home. Raymond James in December is not the fortress it was.', side: null, base: 22, agoH: 11, link: CONFIG.upcoming.gameLinks.boxscore, linkLabel: 'Box score' },
-    { id: 'w21f', text: 'Five tributes outstanding now — three from DrJ, two from MW — and not one note recorded since October.', side: null, base: 19, agoH: 13, link: CONFIG.upcoming.gameLinks.pbp, linkLabel: 'Play-by-play' }
+    { id: 'w22a', text: 'Thirty eight to twenty in Tampa. MW called Carolina, Carolina ran away with it, and the crown is back.', side: 'MW', base: 39, agoH: 3, link: 'https://www.espn.com/nfl/game/_/gameId/401873094', linkLabel: 'How it ended' },
+    { id: 'w22b', text: 'And a song finally landed. The first tribute handed in since the ninth of November, and it is one of DrJ’s.', side: 'MW', base: 35, agoH: 5, link: '#verdict', linkLabel: 'Hear it' },
+    { id: 'w22c', text: 'Five of the last six picks have gone MW’s way. Both of the ones that did not were Thursdays.', side: 'MW', base: 30, agoH: 7, link: '#throne', linkLabel: 'The throne' },
+    { id: 'w22d', text: 'Kansas City are 8-3 and have not lost at home all year. They are not at home on Thursday.', side: null, base: 26, agoH: 9, link: 'https://www.espn.com/nfl/team/_/name/kc/kansas-city-chiefs', linkLabel: 'Chiefs hub' },
+    { id: 'w22e', text: 'The Rams are 7-4 and four and one on the road, which is a strange way to be a home team. SoFi decides it.', side: null, base: 22, agoH: 11, link: 'https://www.espn.com/nfl/team/_/name/lar/los-angeles-rams', linkLabel: 'Rams hub' },
+    { id: 'w22f', text: 'Five still owed between them — three from DrJ, two from MW — and the studio has been quiet since October.', side: null, base: 18, agoH: 13, link: CONFIG.upcoming.gameLinks.pbp, linkLabel: 'Play-by-play' }
   ];
 
   var sortMode = 'hot';

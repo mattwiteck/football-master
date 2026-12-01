@@ -236,10 +236,13 @@ Week numbers are the ones used in the file names. Thursday opens each week.
 | 11a | Colts at Texans, Nov 19 | DrJ took HOU (filed late) | HOU 26-3 | DrJ | none handed in |
 | 11b | Bengals at Commanders, Nov 23 | MW took WSH | WSH 22-20 | MW | none handed in |
 | 12a | Chiefs at Bills, Nov 26 | DrJ took BUF (no ballot ran) | BUF 13-10 | DrJ | none handed in |
-| 12b | Panthers at Buccaneers, Nov 30 | MW picks | — | — | — |
+| 12b | Panthers at Buccaneers, Nov 30 | MW took CAR | CAR 38-20 | MW | `W12b` |
+| 13a | Chiefs at Rams, Dec 3 | DrJ picks | — | — | — |
 
-**Five tributes are outstanding** as of 12a: DrJ owes for 10a, 10b and 11b;
-MW owes for 11a and 12a. Nothing has been handed in since 9b in early November.
+**Five tributes are outstanding** as of 12b: DrJ owes for 10a, 10b and 11b;
+MW owes for 11a and 12a. 12b was paid on Dec 1 and was the first song handed in
+since 9b on Nov 9 — six games with nothing, which is three whole weeks,
+because a week is two games.
 
 11b and 12a were settled in one go on Nov 28, because the roll-forward was
 missed on both. The crown card only shows the most recent game, so 11b never

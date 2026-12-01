@@ -137,6 +137,13 @@ GAMES = '''{
     "teams": ["CAR", "TB"],
     "lockAt": "2026-11-30T23:15:00Z",
     "kickoffAt": "2026-12-01T01:15:00Z"
+  },
+  "401873096": {
+    "picker": "DrJ",
+    "rival": "MW",
+    "teams": ["KC", "LAR"],
+    "lockAt": "2026-12-03T23:15:00Z",
+    "kickoffAt": "2026-12-04T01:15:00Z"
   }
 }'''
 
